@@ -1,0 +1,951 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Chat Pro - Sem Limites</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #0f0c29 0%, #302b63 50%, #24243e 100%);
+            min-height: 100vh;
+            color: #e0e0e0;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        header {
+            text-align: center;
+            padding: 20px;
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+        }
+
+        header h1 {
+            font-size: 2.5rem;
+            background: linear-gradient(90deg, #00d4ff, #7b2cbf);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 10px;
+        }
+
+        header p {
+            color: #888;
+            font-size: 1.1rem;
+        }
+
+        .api-config {
+            background: rgba(255,255,255,0.05);
+            border-radius: 12px;
+            padding: 15px;
+            margin: 15px 0;
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+
+        .api-config h3 {
+            margin-bottom: 10px;
+            color: #00d4ff;
+            font-size: 1rem;
+        }
+
+        .api-inputs {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 10px;
+        }
+
+        .api-inputs input {
+            background: rgba(0,0,0,0.3);
+            border: 1px solid rgba(255,255,255,0.2);
+            color: #fff;
+            padding: 10px;
+            border-radius: 8px;
+            font-size: 0.85rem;
+            width: 100%;
+        }
+
+        .api-inputs input::placeholder {
+            color: #666;
+        }
+
+        .chat-container {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            background: rgba(255,255,255,0.03);
+            border-radius: 16px;
+            border: 1px solid rgba(255,255,255,0.1);
+            overflow: hidden;
+            margin-top: 15px;
+        }
+
+        .messages {
+            flex: 1;
+            overflow-y: auto;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .message {
+            max-width: 80%;
+            padding: 15px;
+            border-radius: 16px;
+            animation: fadeIn 0.3s ease;
+            position: relative;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .message.user {
+            align-self: flex-end;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border-bottom-right-radius: 4px;
+        }
+
+        .message.ai {
+            align-self: flex-start;
+            background: rgba(255,255,255,0.08);
+            border: 1px solid rgba(255,255,255,0.1);
+            border-bottom-left-radius: 4px;
+        }
+
+        .message-header {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 8px;
+            font-size: 0.85rem;
+            font-weight: 600;
+        }
+
+        .message.user .message-header {
+            color: #fff;
+        }
+
+        .message.ai .message-header {
+            color: #00d4ff;
+        }
+
+        .message-content {
+            line-height: 1.6;
+            word-wrap: break-word;
+        }
+
+        .message-content img {
+            max-width: 100%;
+            border-radius: 8px;
+            margin-top: 10px;
+        }
+
+        .message-content .file-attachment {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            background: rgba(0,0,0,0.3);
+            padding: 10px;
+            border-radius: 8px;
+            margin-top: 10px;
+        }
+
+        .message-content .file-attachment i {
+            font-size: 1.5rem;
+        }
+
+        .typing-indicator {
+            display: flex;
+            gap: 5px;
+            padding: 15px;
+            align-self: flex-start;
+            background: rgba(255,255,255,0.08);
+            border-radius: 16px;
+            border-bottom-left-radius: 4px;
+            margin-bottom: 10px;
+        }
+
+        .typing-indicator span {
+            width: 8px;
+            height: 8px;
+            background: #00d4ff;
+            border-radius: 50%;
+            animation: bounce 1.4s infinite ease-in-out;
+        }
+
+        .typing-indicator span:nth-child(1) { animation-delay: 0s; }
+        .typing-indicator span:nth-child(2) { animation-delay: 0.2s; }
+        .typing-indicator span:nth-child(3) { animation-delay: 0.4s; }
+
+        @keyframes bounce {
+            0%, 80%, 100% { transform: translateY(0); }
+            40% { transform: translateY(-10px); }
+        }
+
+        .input-area {
+            padding: 20px;
+            background: rgba(0,0,0,0.2);
+            border-top: 1px solid rgba(255,255,255,0.1);
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .input-row {
+            display: flex;
+            gap: 10px;
+            align-items: flex-end;
+        }
+
+        .input-wrapper {
+            flex: 1;
+            position: relative;
+        }
+
+        textarea {
+            width: 100%;
+            background: rgba(255,255,255,0.05);
+            border: 1px solid rgba(255,255,255,0.2);
+            color: #fff;
+            padding: 12px 15px;
+            border-radius: 12px;
+            resize: none;
+            min-height: 50px;
+            max-height: 150px;
+            font-family: inherit;
+            font-size: 1rem;
+            outline: none;
+            transition: border-color 0.3s;
+        }
+
+        textarea:focus {
+            border-color: #00d4ff;
+        }
+
+        .action-buttons {
+            display: flex;
+            gap: 8px;
+        }
+
+        .btn {
+            background: rgba(255,255,255,0.1);
+            border: 1px solid rgba(255,255,255,0.2);
+            color: #fff;
+            padding: 12px;
+            border-radius: 12px;
+            cursor: pointer;
+            transition: all 0.3s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-width: 44px;
+            height: 44px;
+        }
+
+        .btn:hover {
+            background: rgba(255,255,255,0.2);
+            transform: translateY(-2px);
+        }
+
+        .btn.primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border: none;
+        }
+
+        .btn.primary:hover {
+            background: linear-gradient(135deg, #764ba2 0%, #667eea 100%);
+            box-shadow: 0 4px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn.danger {
+            background: rgba(255, 71, 87, 0.2);
+            border-color: rgba(255, 71, 87, 0.5);
+            color: #ff4757;
+        }
+
+        .btn.danger:hover {
+            background: rgba(255, 71, 87, 0.3);
+        }
+
+        .file-preview {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            padding: 10px;
+            background: rgba(0,0,0,0.2);
+            border-radius: 8px;
+            margin-bottom: 5px;
+        }
+
+        .file-chip {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            background: rgba(255,255,255,0.1);
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-size: 0.85rem;
+        }
+
+        .file-chip button {
+            background: none;
+            border: none;
+            color: #ff4757;
+            cursor: pointer;
+            font-size: 1rem;
+            padding: 0;
+            width: 20px;
+            height: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.8);
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .modal.active {
+            display: flex;
+        }
+
+        .modal-content {
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            padding: 30px;
+            border-radius: 16px;
+            max-width: 500px;
+            width: 90%;
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+
+        .modal-content h2 {
+            margin-bottom: 20px;
+            color: #00d4ff;
+        }
+
+        .modal-content p {
+            margin-bottom: 15px;
+            line-height: 1.6;
+        }
+
+        .modal-content code {
+            background: rgba(0,0,0,0.3);
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-family: 'Courier New', monospace;
+            color: #00d4ff;
+        }
+
+        .modal-close {
+            margin-top: 20px;
+            width: 100%;
+            padding: 12px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border: none;
+            color: #fff;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 1rem;
+        }
+
+        .generated-image {
+            max-width: 100%;
+            border-radius: 8px;
+            margin-top: 10px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.3);
+        }
+
+        .download-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            margin-top: 10px;
+            padding: 8px 16px;
+            background: rgba(0, 212, 255, 0.2);
+            border: 1px solid #00d4ff;
+            color: #00d4ff;
+            border-radius: 8px;
+            text-decoration: none;
+            font-size: 0.9rem;
+            transition: all 0.3s;
+        }
+
+        .download-btn:hover {
+            background: rgba(0, 212, 255, 0.3);
+        }
+
+        .stats {
+            display: flex;
+            gap: 20px;
+            padding: 10px 20px;
+            background: rgba(0,0,0,0.2);
+            font-size: 0.85rem;
+            color: #888;
+        }
+
+        .stats span {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .stats .value {
+            color: #00d4ff;
+            font-weight: 600;
+        }
+
+        /* Scrollbar styling */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: rgba(0,0,0,0.2);
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: rgba(255,255,255,0.2);
+            border-radius: 4px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: rgba(255,255,255,0.3);
+        }
+
+        @media (max-width: 768px) {
+            header h1 {
+                font-size: 1.8rem;
+            }
+            
+            .message {
+                max-width: 90%;
+            }
+            
+            .api-inputs {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🤖 AI Chat Pro</h1>
+            <p>Chat inteligente sem limites - Gera imagens, envia arquivos e muito mais</p>
+        </header>
+
+        <div class="api-config">
+            <h3>⚙️ Configuração de APIs (Opcional - Deixe em branco para usar simulação)</h3>
+            <div class="api-inputs">
+                <input type="text" id="chatApiKey" placeholder="OpenAI API Key (Chat)">
+                <input type="text" id="imageApiKey" placeholder="API Key para Geração de Imagens">
+                <input type="text" id="fileApiKey" placeholder="API Key para Upload de Arquivos">
+            </div>
+        </div>
+
+        <div class="chat-container">
+            <div class="stats">
+                <span>Mensagens: <span class="value" id="msgCount">0</span></span>
+                <span>Imagens Geradas: <span class="value" id="imgCount">0</span></span>
+                <span>Arquivos Enviados: <span class="value" id="fileCount">0</span></span>
+            </div>
+            
+            <div class="messages" id="messages">
+                <div class="message ai">
+                    <div class="message-header">
+                        <span>🤖</span>
+                        <span>AI Assistant</span>
+                    </div>
+                    <div class="message-content">
+                        Olá! Sou sua IA sem limites. Posso:<br><br>
+                        • Responder perguntas ilimitadas<br>
+                        • Gerar imagens (digite "gerar imagem: [descrição]")<br>
+                        • Receber arquivos (clique no 📎)<br>
+                        • Gerar arquivos (digite "gerar arquivo: [tipo] [conteúdo]")<br><br>
+                        Como posso ajudar você hoje?
+                    </div>
+                </div>
+            </div>
+
+            <div class="input-area">
+                <div class="file-preview" id="filePreview" style="display: none;"></div>
+                <div class="input-row">
+                    <div class="input-wrapper">
+                        <textarea id="userInput" placeholder="Digite sua mensagem..." rows="1"></textarea>
+                    </div>
+                    <div class="action-buttons">
+                        <input type="file" id="fileInput" style="display: none;" multiple>
+                        <button class="btn" onclick="document.getElementById('fileInput').click()" title="Anexar arquivo">
+                            📎
+                        </button>
+                        <button class="btn" onclick="clearChat()" title="Limpar chat">
+                            🗑️
+                        </button>
+                        <button class="btn primary" onclick="sendMessage()" title="Enviar">
+                            ➤
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal de Ajuda -->
+    <div class="modal" id="helpModal">
+        <div class="modal-content">
+            <h2>📖 Como Usar</h2>
+            <p><strong>Gerar Imagens:</strong> Digite <code>gerar imagem: uma paisagem futurista</code></p>
+            <p><strong>Gerar Arquivos:</strong> Digite <code>gerar arquivo: txt Conteúdo do arquivo</code></p>
+            <p><strong>Enviar Arquivos:</strong> Clique no botão 📎 e selecione arquivos</p>
+            <p><strong>APIs:</strong> Insira suas chaves de API no topo para funcionalidade real</p>
+            <button class="modal-close" onclick="closeModal()">Entendi!</button>
+        </div>
+    </div>
+
+    <script>
+        // Estado do aplicativo
+        let messages = [];
+        let attachedFiles = [];
+        let messageCount = 0;
+        let imageCount = 0;
+        let fileCount = 0;
+
+        // Elementos DOM
+        const messagesDiv = document.getElementById('messages');
+        const userInput = document.getElementById('userInput');
+        const fileInput = document.getElementById('fileInput');
+        const filePreview = document.getElementById('filePreview');
+
+        // Auto-resize textarea
+        userInput.addEventListener('input', function() {
+            this.style.height = 'auto';
+            this.style.height = Math.min(this.scrollHeight, 150) + 'px';
+        });
+
+        // Enviar mensagem com Enter
+        userInput.addEventListener('keypress', function(e) {
+            if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                sendMessage();
+            }
+        });
+
+        // Handler de arquivo
+        fileInput.addEventListener('change', function(e) {
+            const files = Array.from(e.target.files);
+            files.forEach(file => {
+                attachedFiles.push(file);
+                showFilePreview(file);
+                fileCount++;
+            });
+            updateStats();
+        });
+
+        function showFilePreview(file) {
+            filePreview.style.display = 'flex';
+            const chip = document.createElement('div');
+            chip.className = 'file-chip';
+            const icon = getFileIcon(file.type);
+            chip.innerHTML = `
+                <span>${icon}</span>
+                <span>${file.name}</span>
+                <span>(${(file.size / 1024).toFixed(1)} KB)</span>
+                <button onclick="removeFile('${file.name}')">×</button>
+            `;
+            filePreview.appendChild(chip);
+        }
+
+        function getFileIcon(type) {
+            if (type.startsWith('image/')) return '🖼️';
+            if (type.includes('pdf')) return '📄';
+            if (type.includes('word') || type.includes('document')) return '📝';
+            if (type.includes('excel') || type.includes('sheet')) return '📊';
+            if (type.includes('powerpoint') || type.includes('presentation')) return '📽️';
+            if (type.includes('zip') || type.includes('rar')) return '📦';
+            if (type.includes('code') || type.includes('javascript') || type.includes('html')) return '💻';
+            return '📎';
+        }
+
+        function removeFile(fileName) {
+            attachedFiles = attachedFiles.filter(f => f.name !== fileName);
+            const chips = filePreview.querySelectorAll('.file-chip');
+            chips.forEach(chip => {
+                if (chip.textContent.includes(fileName)) chip.remove();
+            });
+            if (attachedFiles.length === 0) filePreview.style.display = 'none';
+        }
+
+        function addMessage(role, content, isImage = false, isFile = false, fileData = null) {
+            const messageDiv = document.createElement('div');
+            messageDiv.className = `message ${role}`;
+            
+            const header = document.createElement('div');
+            header.className = 'message-header';
+            header.innerHTML = role === 'user' ? '<span>👤</span><span>Você</span>' : '<span>🤖</span><span>AI Assistant</span>';
+            
+            const contentDiv = document.createElement('div');
+            contentDiv.className = 'message-content';
+            
+            if (isImage && content) {
+                contentDiv.innerHTML = `<img src="${content}" class="generated-image" alt="Imagem gerada">`;
+            } else if (isFile && fileData) {
+                contentDiv.innerHTML = `
+                    <div class="file-attachment">
+                        <span>${getFileIcon(fileData.type)}</span>
+                        <div>
+                            <div><strong>${fileData.name}</strong></div>
+                            <div style="font-size: 0.8rem; color: #888;">${(fileData.size / 1024).toFixed(1)} KB • ${fileData.type}</div>
+                        </div>
+                    </div>
+                    <div style="margin-top: 8px;">${content}</div>
+                `;
+            } else {
+                contentDiv.innerHTML = formatMessage(content);
+            }
+            
+            messageDiv.appendChild(header);
+            messageDiv.appendChild(contentDiv);
+            messagesDiv.appendChild(messageDiv);
+            messagesDiv.scrollTop = messagesDiv.scrollHeight;
+            
+            messageCount++;
+            updateStats();
+        }
+
+        function formatMessage(text) {
+            // Formatar código
+            text = text.replace(/```(\w+)?\n([\s\S]*?)```/g, '<pre style="background: rgba(0,0,0,0.3); padding: 10px; border-radius: 8px; overflow-x: auto;"><code>$2</code></pre>');
+            text = text.replace(/`([^`]+)`/g, '<code style="background: rgba(0,0,0,0.3); padding: 2px 6px; border-radius: 4px;">$1</code>');
+              
+            // Formatar listas
+            text = text.replace(/^\d+\.\s(.+)$/gm, '<li style="margin-left: 20px;">$1</li>');
+            text = text.replace(/^-\s(.+)$/gm, '<li style="margin-left: 20px; list-style-type: disc;">$1</li>');
+            
+            // Quebras de linha
+            text = text.replace(/\n/g, '<br>');
+            
+            return text;
+        }
+
+        function showTyping() {
+            const typingDiv = document.createElement('div');
+            typingDiv.className = 'typing-indicator';
+            typingDiv.id = 'typing';
+            typingDiv.innerHTML = '<span></span><span></span><span></span>';
+            messagesDiv.appendChild(typingDiv);
+            messagesDiv.scrollTop = messagesDiv.scrollHeight;
+        }
+
+        function hideTyping() {
+            const typing = document.getElementById('typing');
+            if (typing) typing.remove();
+        }
+
+        async function sendMessage() {
+            const text = userInput.value.trim();
+            if (!text && attachedFiles.length === 0) return;
+            
+            // Adicionar mensagem do usuário
+            if (attachedFiles.length > 0) {
+                attachedFiles.forEach(file => {
+                    addMessage('user', text || `Arquivo enviado: ${file.name}`, false, true, {
+                        name: file.name,
+                        size: file.size,
+                        type: file.type
+                    });
+                });
+            } else {
+                addMessage('user', text);
+            }
+            
+            // Limpar input
+            userInput.value = '';
+            userInput.style.height = 'auto';
+            filePreview.innerHTML = '';
+            filePreview.style.display = 'none';
+            attachedFiles = [];
+            
+            // Mostrar typing
+            showTyping();
+            
+            // Processar comando
+            await processCommand(text);
+        }
+
+        async function processCommand(text) {
+            const lowerText = text.toLowerCase();
+            
+            // Comando: Gerar Imagem
+            if (lowerText.startsWith('gerar imagem:') || lowerText.startsWith('imagem:') || lowerText.startsWith('generate image:')) {
+                const prompt = text.split(':').slice(1).join(':').trim();
+                await generateImage(prompt);
+                return;
+            }
+            
+            // Comando: Gerar Arquivo
+            if (lowerText.startsWith('gerar arquivo:') || lowerText.startsWith('arquivo:') || lowerText.startsWith('generate file:')) {
+                const parts = text.split(':').slice(1).join(':').trim().split(' ');
+                const fileType = parts[0];
+                const fileContent = parts.slice(1).join(' ');
+                generateFile(fileType, fileContent);
+                return;
+            }
+            
+            // Resposta normal da IA
+            await simulateAIResponse(text);
+        }
+
+        async function generateImage(prompt) {
+            await delay(2000);
+            hideTyping();
+            
+            // Simulação: Em produção, use API real como DALL-E, Midjourney, Flux, etc.
+            // Exemplo com API real (descomente quando tiver chave):
+            /*
+            const apiKey = document.getElementById('imageApiKey').value;
+            if (apiKey) {
+                try {
+                    const response = await fetch('https://api.openai.com/v1/images/generations', {
+                        method: 'POST',
+                        headers: {
+                            'Authorization': `Bearer ${apiKey}`,
+                            'Content-Type': 'application/json'
+                        },
+                        body: JSON.stringify({
+                            model: "dall-e-3",
+                            prompt: prompt,
+                            n: 1,
+                            size: "1024x1024"
+                        })
+                    });
+                    const data = await response.json();
+                    addMessage('ai', data.data[0].url, true);
+                    imageCount++;
+                    updateStats();
+                    return;
+                } catch (error) {
+                    console.error('Erro na API:', error);
+                }
+            }
+            */
+            
+            // Simulação visual
+            const canvas = document.createElement('canvas');
+            canvas.width = 512;
+            canvas.height = 512;
+            const ctx = canvas.getContext('2d');
+            
+            // Gradiente de fundo
+            const gradient = ctx.createLinearGradient(0, 0, 512, 512);
+            gradient.addColorStop(0, '#667eea');
+            gradient.addColorStop(0.5, '#764ba2');
+            gradient.addColorStop(1, '#f093fb');
+            ctx.fillStyle = gradient;
+            ctx.fillRect(0, 0, 512, 512);
+            
+            // Texto
+            ctx.fillStyle = 'white';
+            ctx.font = 'bold 24px Arial';
+            ctx.textAlign = 'center';
+            ctx.fillText('🎨 Imagem Gerada', 256, 200);
+            ctx.font = '18px Arial';
+            ctx.fillText(`Prompt: ${prompt.substring(0, 50)}...`, 256, 250);
+            ctx.font = '14px Arial';
+            ctx.fillText('(Simulação - Adicione API Key real)', 256, 300);
+            
+            // Adicionar padrão decorativo
+            ctx.strokeStyle = 'rgba(255,255,255,0.3)';
+            ctx.lineWidth = 2;
+            for (let i = 0; i < 512; i += 40) {
+                ctx.beginPath();
+                ctx.moveTo(0, i);
+                ctx.lineTo(512, i);
+                ctx.stroke();
+            }
+            
+            const imageUrl = canvas.toDataURL('image/png');
+            addMessage('ai', imageUrl, true);
+            
+            // Botão de download
+            const lastMessage = messagesDiv.lastElementChild.querySelector('.message-content');
+            const downloadBtn = document.createElement('a');
+            downloadBtn.className = 'download-btn';
+            downloadBtn.href = imageUrl;
+            downloadBtn.download = `imagem-gerada-${Date.now()}.png`;
+            downloadBtn.innerHTML = '⬇️ Baixar Imagem';
+            lastMessage.appendChild(downloadBtn);
+            
+            imageCount++;
+            updateStats();
+        }
+
+        function generateFile(fileType, content) {
+            hideTyping();
+            
+            const timestamp = Date.now();
+            let blob, filename, mimeType;
+            
+            switch(fileType.toLowerCase()) {
+                case 'txt':
+                case 'text':
+                    blob = new Blob([content], { type: 'text/plain' });
+                    filename = `arquivo-${timestamp}.txt`;
+                    mimeType = 'text/plain';
+                    break;
+                case 'html':
+                    blob = new Blob([`<!DOCTYPE html><html><head><title>Arquivo Gerado</title></head><body>${content}</body></html>`], { type: 'text/html' });
+                    filename = `pagina-${timestamp}.html`;
+                    mimeType = 'text/html';
+                    break;
+                case 'json':
+                    blob = new Blob([JSON.stringify({ content: content, generated: new Date().toISOString() }, null, 2)], { type: 'application/json' });
+                    filename = `dados-${timestamp}.json`;
+                    mimeType = 'application/json';
+                    break;
+                case 'csv':
+                    blob = new Blob([`conteudo,tipo\n${content},gerado`], { type: 'text/csv' });
+                    filename = `planilha-${timestamp}.csv`;
+                    mimeType = 'text/csv';
+                    break;
+                case 'md':
+                case 'markdown':
+                    blob = new Blob([`# Arquivo Gerado\n\n${content}\n\n---\nGerado em: ${new Date().toLocaleString()}`], { type: 'text/markdown' });
+                    filename = `documento-${timestamp}.md`;
+                    mimeType = 'text/markdown';
+                    break;
+                case 'js':
+                case 'javascript':
+                    blob = new Blob([`// Arquivo gerado automaticamente\n// ${new Date().toLocaleString()}\n\n${content}`], { type: 'application/javascript' });
+                    filename = `script-${timestamp}.js`;
+                    mimeType = 'application/javascript';
+                    break;
+                case 'css':
+                    blob = new Blob([`/* Arquivo gerado automaticamente */\n/* ${new Date().toLocaleString()} */\n\n${content}`], { type: 'text/css' });
+                    filename = `estilos-${timestamp}.css`;
+                    mimeType = 'text/css';
+                    break;
+                default:
+                    blob = new Blob([content], { type: 'text/plain' });
+                    filename = `arquivo-${timestamp}.${fileType}`;
+                    mimeType = 'text/plain';
+            }
+            
+            const url = URL.createObjectURL(blob);
+            
+            let response = `✅ Arquivo gerado com sucesso!\n\n📄 **Nome:** ${filename}\n📦 **Tipo:** ${mimeType}\n📊 **Tamanho:** ${(blob.size / 1024).toFixed(2)} KB\n\n📝 **Conteúdo:**\n${content.substring(0, 200)}${content.length > 200 ? '...' : ''}`;
+            
+            addMessage('ai', response);
+            
+            // Adicionar botão de download
+            const lastMessage = messagesDiv.lastElementChild.querySelector('.message-content');
+            const downloadBtn = document.createElement('a');
+            downloadBtn.className = 'download-btn';
+            downloadBtn.href = url;
+            downloadBtn.download = filename;
+            downloadBtn.innerHTML = '⬇️ Baixar Arquivo';
+            lastMessage.appendChild(downloadBtn);
+        }
+
+        async function simulateAIResponse(text) {
+            await delay(1500);
+            hideTyping();
+            
+            // Simulação de resposta inteligente
+            let response = generateSmartResponse(text);
+            addMessage('ai', response);
+        }
+
+        function generateSmartResponse(text) {
+            const lowerText = text.toLowerCase();
+            
+            if (lowerText.includes('olá') || lowerText.includes('oi') || lowerText.includes('hey')) {
+                return `Olá! 👋 Como posso ajudar você hoje? Estou pronto para responder suas perguntas, gerar imagens, criar arquivos ou analisar documentos que você enviar.`;
+            }
+            
+            if (lowerText.includes('imagem') || lowerText.includes('foto') || lowerText.includes('desenho')) {
+                return `🎨 Para gerar uma imagem, use o comando:\n\n\`gerar imagem: [sua descrição aqui]\`\n\nOu simplesmente descreva o que você quer que eu crie!`;
+            }
+            
+            if (lowerText.includes('arquivo') || lowerText.includes('file') || lowerText.includes('documento')) {
+                return `📄 Para gerar um arquivo, use o comando:\n\n\`gerar arquivo: [tipo] [conteúdo]\`\n\n**Tipos suportados:**\n• txt - Texto simples\n• html - Página web\n• json - Dados JSON\n• csv - Planilha CSV\n• md - Markdown\n• js - JavaScript\n• css - CSS\n\nExemplo: \`gerar arquivo: txt Meu conteúdo aqui\``;
+            }
+            
+            if (lowerText.includes('ajuda') || lowerText.includes('help') || lowerText.includes('como usar')) {
+                return `📖 **Como usar o AI Chat Pro:**\n\n1. **Chat normal:** Digite qualquer pergunta ou mensagem\n2. **Gerar imagens:** \`gerar imagem: descrição da imagem\`\n3. **Gerar arquivos:** \`gerar arquivo: tipo conteúdo\`\n4. **Enviar arquivos:** Clique no botão 📎 e selecione arquivos\n\n**Recursos:**\n✨ Sem limite de perguntas\n🎨 Geração de imagens\n📎 Upload de arquivos\n📄 Geração de arquivos\n🌙 Interface dark mode`;
+            }
+            
+            if (lowerText.includes('tempo') || lowerText.includes('hora') || lowerText.includes('data')) {
+                return `📅 Data e hora atual: ${new Date().toLocaleString('pt-BR')}`;
+            }
+            
+            if (lowerText.includes('piada') || lowerText.includes('joke')) {
+                const jokes = [
+                    "Por que o programador foi ao médico? Porque tinha um vírus! 🦠",
+                    "O que é um terapeuta? 1024 gigapeutas! 💾",
+                    "Por que o JavaScript foi ao terapeuta? Porque tinha problemas de callback! 😄",
+                    "Como o desenvolvedor chama sua esposa? {nome: 'esposa'} 👩‍💻"
+                ];
+                return jokes[Math.floor(Math.random() * jokes.length)];
+            }
+            
+            // Resposta genérica inteligente
+            return `💡 **Sobre "${text.substring(0, 50)}..."**\n\nRecebi sua mensagem! Em um ambiente com API real, eu processaria isso usando modelos de linguagem avançados como GPT-4, Claude, ou Llama.\n\n**O que posso fazer agora:**\n• Responder com base no contexto\n• Analisar arquivos que você enviar\n• Gerar imagens com descrições detalhadas\n• Criar arquivos em vários formatos\n\nQuer que eu gere algo específico para você?`;
+        }
+
+        function delay(ms) {
+            return new Promise(resolve => setTimeout(resolve, ms));
+        }
+
+        function updateStats() {
+            document.getElementById('msgCount').textContent = messageCount;
+            document.getElementById('imgCount').textContent = imageCount;
+            document.getElementById('fileCount').textContent = fileCount;
+        }
+
+        function clearChat() {
+            if (confirm('Deseja limpar todo o histórico de conversa?')) {
+                messagesDiv.innerHTML = '';
+                messageCount = 0;
+                imageCount = 0;
+                fileCount = 0;
+                updateStats();
+                
+                // Mensagem inicial
+                addMessage('ai', 'Chat limpo! Como posso ajudar você agora?');
+            }
+        }
+
+        function closeModal() {
+            document.getElementById('helpModal').classList.remove('active');
+        }
+
+        // Mostrar modal de ajuda na primeira vez
+        setTimeout(() => {
+            document.getElementById('helpModal').classList.add('active');
+        }, 1000);
+    </script>
+</body>
+</html> 
